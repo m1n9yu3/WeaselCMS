@@ -279,11 +279,22 @@ if ( $_SERVER['REQUEST_METHOD'] == 'POST' && is_logged() ) {
 
 		require_once 'lib/upload.php';
 		$root_folder = realpath(dirname(__FILE__) . DIRECTORY_SEPARATOR . $_c['files_folder']);
+		$allowed_extensions = array('jpg', 'jpeg', 'png', 'gif');
+		$upload_filename = basename($_FILES['fileupload-file']['name']);
+		$upload_filename = preg_replace('/[^a-zA-Z0-9._-]/', '-', $upload_filename);
+		$upload_extension = strtolower(pathinfo($upload_filename, PATHINFO_EXTENSION));
+
+		if ( empty($upload_filename) || !in_array($upload_extension, $allowed_extensions) ) {
+			set_message('Error uploading file: <br /> &bull; File extension not allowed.', true);
+			header( 'Location: ' . $_SERVER['PHP_SELF'] . '?b=files' );
+			exit();
+		}
+
 		$upload = Upload::factory( '', $root_folder );
 		$upload->file($_FILES['fileupload-file']);
 		$upload->set_max_file_size(2);
 		$upload->set_allowed_mime_types(array("image/jpeg", "image/png", "image/gif"));
-		$upload->set_filename($_FILES['fileupload-file']['name']);
+		$upload->set_filename($upload_filename);
 		$upload_output = $upload->upload();
 		$upload_error = $upload->get_errors();
 
